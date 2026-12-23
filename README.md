@@ -11,10 +11,7 @@
 
 Film once with your phone on a tripod. An AI video model redraws the take from other places in the room. **onecam-multicam** checks every new shot against your real footage, throws out the ones that fail, and cuts the rest together over your original sound.
 
-<!--VIDEO-->
-<p align="center">
-  <a href="https://vanthienha199.github.io/onecam-multicam/"><img src="docs/media/demo.webp" alt="The real take on the left, the multicam edit on the right, with the check result for each shot" width="100%"></a>
-</p>
+https://github.com/user-attachments/assets/e144fa8a-1f69-4bd8-8c2b-8fdacd33c0cc
 
 The small picture is the real video. Everything marked CHECK was drawn by AI.
 
