@@ -40,6 +40,8 @@ figcaption i{display:inline-block;width:9px;height:9px;border-radius:50%;backgro
 .track button.ai{background:oklch(.42 .075 0)}.track button[aria-current=true]{background:var(--accent);color:oklch(.22 .04 350)}
 .head{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--brass);pointer-events:none}
 .read{min-height:3.4em;margin-top:18px;color:var(--soft)}.read b{color:var(--text)}
+.note{margin-top:14px;font-size:15px;color:oklch(.72 .02 350)}
+.ctl[aria-pressed=true]{background:var(--accent);color:oklch(.22 .04 350)}
 .ctl{font:600 14px "JetBrains Mono",monospace;background:none;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:9px 16px;cursor:pointer;transition:background-color .15s,transform .15s}.ctl:hover{background:var(--raised)}.ctl:active{transform:scale(.97)}
 section{margin-top:128px}
 h2{font-size:clamp(2rem,4.6vw,3.5rem);line-height:1.02;letter-spacing:-.035em;font-weight:700;max-width:15em;margin-bottom:22px}
@@ -65,7 +67,8 @@ footer{margin:128px 0 56px;padding-top:26px;border-top:1px solid var(--line);col
 <div class="board" aria-label="Shots in the edit">
 <div class="track" id="track"><div class="head" id="head"></div></div>
 <p class="read" id="read" aria-live="polite"></p>
-<button class="ctl" id="play" type="button">Pause</button>
+<button class="ctl" id="play" type="button">Pause</button> <button class="ctl" id="snd" type="button" aria-pressed="false">Sound on</button>
+<p class="note">The film clip came without sound. The carol was added afterwards, so his fingers do not match the notes.</p>
 </div>
 <section class="two"><div><h2>Some models say yes and change nothing.</h2><p>We asked two video editing models for a front view. Both sent back a clean, sharp video of the same angle. The face matched and the timing matched, so it looked like a success.</p><p>onecam-multicam lined the background up with the source, found that the camera had not moved, and threw both out.</p></div>
 <pre><span class="s">$ onecam score source.mp4 take.mp4</span>
@@ -87,7 +90,7 @@ onecam make source.mp4 --per-slice 2 \
   --angles overhead high low close \
   --backend higgsfield --budget 40</pre></section>
 </main>
-<footer><p>The saxophone clip is by a Pexels contributor and is used under the <a href="https://www.pexels.com/license/">Pexels license</a>. The new angles are AI drawings of a room and a person, not real footage. Ask the people you film before you publish shots like these.</p><p>Made by Ha Le. The code is MIT licensed.</p></footer>
+<footer><p>The saxophone clip is by a Pexels contributor and is used under the <a href="https://www.pexels.com/license/">Pexels license</a>. The new angles are AI drawings of a room and a person, not real footage. Ask the people you film before you publish shots like these.</p><p>"Silent Night" (Franz Xaver Gruber, 1818) was put together from single alto saxophone notes recorded by the <a href="https://theremin.music.uiowa.edu/MISaltosaxophone.html">University of Iowa Electronic Music Studios</a>.</p><p>Made by Ha Le. The code is MIT licensed.</p></footer>
 </div>
 <script>
 const SHOTS=[{"start": 0.0, "length": 1.042, "name": "Your camera", "ai": 0, "text": "The real take, no AI. Each slice opens on it, because the model holds on to the first view it sees."}, {"start": 1.042, "length": 1.678, "name": "Overhead", "ai": 1, "text": "The movement follows the real take (0.91, chance reaches 0.72). His face is out of view, so the tool marks the shot CHECK."}, {"start": 2.72, "length": 1.697, "name": "High corner", "ai": 1, "text": "The face matches (0.60, the limit is 0.36). He moves too evenly here for the timing to be confirmed, so the shot is marked CHECK."}, {"start": 4.417, "length": 0.958, "name": "Your camera", "ai": 0, "text": "The real take, no AI. Each slice opens on it, because the model holds on to the first view it sees."}, {"start": 5.375, "length": 1.917, "name": "From the floor", "ai": 1, "text": "The face matches (0.56). The timing is unclear in a shot this short, so it is marked CHECK. Look at the saxophone keys, the model invented some."}, {"start": 7.292, "length": 2.548, "name": "Close-up", "ai": 1, "text": "The face matches (0.63). The timing is unclear, so it is marked CHECK. The gold ring on the mouthpiece is not in the real footage."}];
@@ -98,6 +101,7 @@ function show(i){if(i===now)return;now=i;[...track.querySelectorAll('button')].f
 function tick(){const t=b.currentTime;if(!b.seeking&&Math.abs(a.currentTime-t)>.12)a.currentTime=t;const i=SHOTS.findIndex(s=>t<s.start+s.length);show(i<0?SHOTS.length-1:i);head.style.left=Math.min(100,t/end*100)+'%';requestAnimationFrame(tick)}
 play.onclick=()=>{b.paused?go():(a.pause(),b.pause(),play.textContent='Play')};
 function go(){play.textContent='Pause';return Promise.all([a.play(),b.play()]).catch(()=>{play.textContent='Play'})}
+const snd=document.getElementById('snd');snd.onclick=()=>{b.muted=!b.muted;snd.setAttribute('aria-pressed',!b.muted);snd.textContent=b.muted?'Sound on':'Sound off';if(!b.muted){a.currentTime=b.currentTime=0;go()}};
 if(SHOTS.length)tick();
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)play.textContent='Play';else go();
 </script>

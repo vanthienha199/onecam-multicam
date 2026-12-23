@@ -11,9 +11,9 @@
 
 Film once with your phone on a tripod. An AI video model redraws the take from other places in the room. **onecam-multicam** checks every new shot against your real footage, throws out the ones that fail, and cuts the rest together over your original sound.
 
-https://github.com/user-attachments/assets/e144fa8a-1f69-4bd8-8c2b-8fdacd33c0cc
+https://github.com/user-attachments/assets/58f42560-4e73-4cc6-8c87-f7180bbd5f6d
 
-The small picture is the real video. Everything marked CHECK was drawn by AI.
+The small picture is the real video. Everything marked CHECK was drawn by AI. Turn the sound on for "Silent Night". **The music was added afterwards**, because the film clip came without sound, so his fingers do not match the notes.
 
 ## Why the check matters
 
@@ -105,7 +105,7 @@ Things to know before you trust it:
 - **The checks do not see that.** They look at faces, movement and camera position, not at small objects. Watch every shot yourself.
 - **The limits come from one clip.** 0.60 for the angle and 9 for the jump fit these eight shots and the drawn test scenes. Expect to adjust them.
 - **Calm scenes are hard to time.** He sways slowly, so three of the four used shots could not be confirmed.
-- **The demo clip has no sound.** Your sound is copied without re-encoding, and a test checks that. Lip sync is not checked at all.
+- **The demo does not prove sound sync.** Its music was added to a silent clip. Your own sound is copied without re-encoding, and a test checks that. Lip sync is not checked at all.
 - The Seedance shots are 480p, scaled up.
 
 ## Where your video goes
@@ -134,5 +134,6 @@ pip install -e '.[dev]' && pytest
 - [one-shot-multicam](https://github.com/apsolut/one-shot-multicam) by apsolut does this well for selfie videos and has a full web app.
 - [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) and [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) from the OpenCV Zoo, downloaded on first use.
 - The saxophone clip is [Pexels 8926487](https://www.pexels.com/video/an-elderly-man-playing-a-saxophone-8926487/), used under the [Pexels license](https://www.pexels.com/license/). It is not covered by the MIT license of this code.
+- "Silent Night" (Franz Xaver Gruber, 1818) was put together from single alto saxophone notes by the [University of Iowa Electronic Music Studios](https://theremin.music.uiowa.edu/MISaltosaxophone.html), which offers them for any project without restrictions.
 
 MIT, made by Ha Le.
