@@ -42,6 +42,8 @@ def cmd_make(a) -> int:
     prices = [back.cost(clips[s["index"]], g, a.subject) for s, g in jobs]
     total = sum(len(g) for _, g in jobs)
     print(f"{len(slices)} slices, {total} shots, {sum(prices):.2f} {back.unit} if every shot passes the first time.")
+    if not a.takes:
+        print(f"Your clips will be uploaded to {back.host}.")
     if a.budget is not None:
         print(f"Budget {a.budget:.2f} {back.unit}. Nothing starts that would go over it.")
     if sum(prices) and not a.yes and input("Start? [y/N] ").strip().lower() != "y":

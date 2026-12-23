@@ -4,10 +4,33 @@ from __future__ import annotations
 
 import json
 import subprocess
+import urllib.request
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+
+# Local files only, so a crafted playlist cannot make ffmpeg open a web address.
+LOCAL = ["-protocol_whitelist", "file"]
+
+
+class _HttpsOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith("https://"):
+            raise RuntimeError("refused a redirect that leaves https")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch(url: str, limit_mb: int = 500, timeout: int = 180) -> bytes:
+    """Download over https only, with a size limit."""
+    if not url.startswith("https://"):
+        raise RuntimeError("refused a download that is not https")
+    with urllib.request.build_opener(_HttpsOnly).open(url, timeout=timeout) as r:
+        data = r.read(limit_mb * 1_000_000 + 1)
+    if len(data) > limit_mb * 1_000_000:
+        raise RuntimeError(f"refused a download larger than {limit_mb} MB")
+    return data
 
 
 def run(args: list[str]) -> None:
@@ -18,7 +41,9 @@ def run(args: list[str]) -> None:
 
 def probe(path: str | Path) -> dict:
     p = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)], capture_output=True, text=True
+        ["ffprobe", "-v", "error", *LOCAL, "-show_streams", "-show_format", "-of", "json", "-i", str(Path(path).resolve())],
+        capture_output=True,
+        text=True,
     )
     if p.returncode:
         raise RuntimeError(f"cannot read {path}: {p.stderr.strip()}")
@@ -47,8 +72,9 @@ def cut(src: str | Path, start: float, length: float, out: str | Path, height: i
             "-y",
             "-ss",
             f"{start:.3f}",
+            *LOCAL,
             "-i",
-            str(src),
+            str(Path(src).resolve()),
             "-t",
             f"{length:.3f}",
             *vf,
@@ -59,7 +85,7 @@ def cut(src: str | Path, start: float, length: float, out: str | Path, height: i
             "17",
             "-pix_fmt",
             "yuv420p",
-            str(out),
+            str(Path(out).resolve()),
         ]
     )
     return Path(out)

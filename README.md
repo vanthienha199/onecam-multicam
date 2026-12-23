@@ -108,6 +108,14 @@ Things to know before you trust it:
 - **The demo clip has no sound.** Your sound is copied without re-encoding, and a test checks that. Lip sync is not checked at all.
 - The Seedance shots are 480p, scaled up.
 
+## Where your video goes
+
+`plan`, `score` and `--takes` run on your computer and upload nothing. The first `score` downloads two face models and checks their fingerprints.
+
+`make` with `--backend higgsfield` or `--backend fal` **uploads your clips to that company**, and the link to an uploaded clip may open without a login. Read their terms first, and do not use it for private footage.
+
+Face numbers are used while the check runs and are not saved. Your key stays in your own environment and is never written to `report.json`.
+
 ## Ask first
 
 These tools draw a real person from places no camera stood. Get a clear yes from the people you film before you publish, and say that the angles were made with AI.
@@ -118,7 +126,7 @@ These tools draw a real person from places no camera stood. Get a clear yes from
 pip install -e '.[dev]' && pytest
 ```
 
-21 tests draw small scenes with a known answer, such as a take that is half a second late, a zoom that pretends to be a new angle, or a hidden cut, and check that the tool finds it. They need no account and no model download.
+24 tests draw small scenes with a known answer, such as a take that is half a second late, a zoom that pretends to be a new angle, or a hidden cut, and check that the tool finds it. They need no account and no model download.
 
 ## Thanks
 

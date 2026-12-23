@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-import urllib.request
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -19,7 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .media import frames, probe
+from .media import fetch, frames, probe
 
 ZOO = "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models"
 MODELS = {
@@ -79,7 +78,7 @@ def fetch_models() -> dict[str, Path]:
         p = model_dir() / name
         if not p.exists():
             p.parent.mkdir(parents=True, exist_ok=True)
-            data = urllib.request.urlopen(f"{ZOO}/{folder}/{name}", timeout=60).read()
+            data = fetch(f"{ZOO}/{folder}/{name}", limit_mb=60, timeout=60)
             if hashlib.sha256(data).hexdigest() != sha:
                 raise RuntimeError(f"checksum mismatch for {name}, not saved")
             p.write_bytes(data)

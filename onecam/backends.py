@@ -7,15 +7,14 @@ import math
 import re
 import shutil
 import subprocess
-import urllib.request
 from pathlib import Path
 
-from .media import probe
+from .media import fetch, probe
 from .plan import crossview_prompt, prompt
 
 
 def _download(url: str, out: Path) -> Path:
-    out.write_bytes(urllib.request.urlopen(url, timeout=180).read())
+    out.write_bytes(fetch(url))
     return out
 
 
@@ -23,6 +22,7 @@ class Higgsfield:
     """Uses the logged-in `higgsfield` CLI and your plan credits. One request holds every camera of a slice."""
 
     unit = "credits"
+    host = "Higgsfield"
     multi_shot = True
     anchor = 1.0  # Seedance holds on to the source view in its first shot, so give it that shot
     defaults = {"seedance_2_5": ["mode=omni_reference", "resolution=480p", "generate-audio=false"]}
@@ -71,6 +71,7 @@ class Fal:
     """Open weights on fal.ai: LTX-2.3 with the CrossView IC-LoRA by Cseti. Needs FAL_KEY."""
 
     unit = "USD"
+    host = "fal.ai"
     multi_shot = False
     anchor = 0.0
     endpoint = "fal-ai/ltx-2.3-22b/reference-video-to-video/lora"

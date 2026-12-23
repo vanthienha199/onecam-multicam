@@ -8,7 +8,7 @@ import pytest
 from onecam import score as sc
 from onecam.assemble import Good, edit_list, render
 from onecam.cli import main
-from onecam.media import cut, frames, probe
+from onecam.media import cut, fetch, frames, probe
 from onecam.plan import ANGLES, crossview_prompt, cut_points, make_plan, prompt, windows
 
 FPS = 24
@@ -222,7 +222,7 @@ def test_a_second_run_reuses_finished_takes(src, tmp_path, monkeypatch, capsys):
     calls = []
 
     class Fake:
-        unit, multi_shot, anchor = "credits", False, 0.0
+        unit, host, multi_shot, anchor = "credits", "a test", False, 0.0
 
         def cost(self, clip, angles, subject=""):
             return 5.0
@@ -249,3 +249,16 @@ def test_strict_leaves_out_shots_that_need_a_look(src, tmp_path):
         assert main([*cmd, *extra]) == 0
         cams.append({x["camera"] for x in json.loads((tmp_path / "w" / "report.json").read_text())["edit"]})
     assert cams == [{"source", "high"}, {"source"}]
+
+
+@pytest.mark.parametrize("url", ["file:///etc/hosts", "http://example.com/a.mp4"])
+def test_downloads_are_https_only(url):
+    with pytest.raises(RuntimeError, match="not https"):
+        fetch(url)
+
+
+def test_a_playlist_cannot_reach_the_web(tmp_path):
+    p = tmp_path / "trap.mp4"
+    p.write_text("#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\nhttp://127.0.0.1:9/x.ts\n#EXT-X-ENDLIST\n")
+    with pytest.raises(RuntimeError):
+        probe(p)

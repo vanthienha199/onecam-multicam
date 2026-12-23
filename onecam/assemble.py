@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from .media import probe, run
+from .media import LOCAL, probe, run
 
 
 @dataclass
@@ -63,7 +63,7 @@ def render(source: str | Path, shots: list[Shot], out: str | Path) -> Path:
         # Count frames from the running clock so rounding never drifts the picture off the sound.
         clock += s.length
         last = round(clock * fps)
-        args += ["-i", s.file]
+        args += [*LOCAL, "-i", str(Path(s.file).resolve())]
         chains.append(
             f"[{i}:v]trim=start={s.offset:.4f},setpts=PTS-STARTPTS,fps={fps:.6f},"
             f"tpad=stop_mode=clone:stop_duration=1,trim=end_frame={last - first},setpts=PTS-STARTPTS,"
@@ -71,7 +71,7 @@ def render(source: str | Path, shots: list[Shot], out: str | Path) -> Path:
             f"format=yuv420p[v{i}]"
         )
         first = last
-    args += ["-i", str(source)]
+    args += [*LOCAL, "-i", str(Path(source).resolve())]
     graph = ";".join(chains) + ";" + "".join(f"[v{i}]" for i in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0[v]"
     args += ["-filter_complex", graph, "-map", "[v]"]
     if p["audio"]:
@@ -87,7 +87,7 @@ def render(source: str | Path, shots: list[Shot], out: str | Path) -> Path:
         "medium",
         "-movflags",
         "+faststart",
-        str(out),
+        str(Path(out).resolve()),
     ]
     run(args)
     return Path(out)
