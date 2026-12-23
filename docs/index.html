@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>onecam-multicam: one camera in, a whole crew out</title>
+<meta name="description" content="Turn a fixed-camera video into a multicam edit with AI, and check every AI shot against the real footage before it goes in. Open source, Python.">
+<meta property="og:title" content="One camera in. A whole crew out.">
+<meta property="og:description" content="Turn a fixed-camera video into a multicam edit, with every AI shot checked against the real footage.">
+<meta property="og:image" content="https://vanthienha199.github.io/onecam-multicam/media/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b1719'/><circle cx='16' cy='16' r='7' fill='%23f3a6bb'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:oklch(.21 .012 350);--raised:oklch(.265 .016 350);--line:oklch(.37 .02 350);--text:oklch(.95 .01 350);--soft:oklch(.82 .02 350);--accent:oklch(.8 .1 5);--brass:oklch(.79 .11 82);--good:oklch(.85 .09 150);--bad:oklch(.75 .14 25);--out:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:400 17px/1.6 "Bricolage Grotesque",system-ui,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vw 50vh at 0 100%,oklch(.36 .08 0/.75),transparent),radial-gradient(50vw 45vh at 100% 0,oklch(.36 .05 245/.7),transparent)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.06;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>")}
+a{color:inherit;text-decoration:none;background:linear-gradient(var(--accent),var(--accent)) 0 100%/100% 1px no-repeat;transition:background-size .18s var(--out)}
+a:hover{background-size:100% 3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:4px}
+.wrap{width:min(1240px,100% - 48px);margin-inline:auto}
+header{display:flex;justify-content:space-between;padding:26px 0;font:600 15px "JetBrains Mono",monospace}
+h1{font-size:clamp(3.2rem,10.2vw,8.6rem);line-height:.9;letter-spacing:-.05em;font-weight:760;margin:48px 0 28px -.04em}
+h1 span{color:var(--accent)}
+.lead{font-size:clamp(1.15rem,2vw,1.45rem);line-height:1.45;max-width:36em;color:var(--soft)}
+.stage{display:grid;grid-template-columns:1fr 1.55fr;gap:0;align-items:end;margin:64px 0 0}
+figure{position:relative}
+figure video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#000;box-shadow:0 2px 4px #0006,0 30px 70px #0007}
+figure.src{margin-right:-34px;margin-bottom:-46px;z-index:2;transform:rotate(-2deg)}
+figcaption{position:absolute;left:14px;top:12px;font:600 14px "JetBrains Mono",monospace;text-shadow:0 1px 5px #000;background:#0007;padding:3px 9px;border-radius:4px}
+figcaption i{display:inline-block;width:9px;height:9px;border-radius:50%;background:oklch(.68 .2 25);margin-right:8px}
+.board{margin:86px 0 0}
+.track{display:flex;height:62px;gap:4px;position:relative}
+.track button{border:0;border-radius:4px;background:var(--raised);color:var(--text);font:600 14px "JetBrains Mono",monospace;cursor:pointer;text-align:left;padding:0 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;transition:transform .15s var(--out),background-color .15s}
+.track button:hover{transform:translateY(-3px)}.track button:active{transform:scale(.97)}
+.track button.ai{background:oklch(.42 .075 0)}.track button[aria-current=true]{background:var(--accent);color:oklch(.22 .04 350)}
+.head{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--brass);pointer-events:none}
+.read{min-height:3.4em;margin-top:18px;color:var(--soft)}.read b{color:var(--text)}
+.ctl{font:600 14px "JetBrains Mono",monospace;background:none;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:9px 16px;cursor:pointer;transition:background-color .15s,transform .15s}.ctl:hover{background:var(--raised)}.ctl:active{transform:scale(.97)}
+section{margin-top:128px}
+h2{font-size:clamp(2rem,4.6vw,3.5rem);line-height:1.02;letter-spacing:-.035em;font-weight:700;max-width:15em;margin-bottom:22px}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:center}.two p{color:var(--soft);max-width:34em}.two p+p{margin-top:14px}
+table{border-collapse:collapse;width:100%;margin-top:28px}th,td{text-align:left;padding:15px 18px 15px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--brass)}td:first-child{font-weight:700;white-space:nowrap}
+pre{background:oklch(.17 .012 350);border:1px solid var(--line);border-radius:6px;padding:22px 24px;overflow:auto;font:400 15px/1.75 "JetBrains Mono",monospace}
+.g{color:var(--good)}.b{color:var(--bad)}.s{color:oklch(.72 .02 350)}
+footer{margin:128px 0 56px;padding-top:26px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}footer p+p{margin-top:8px}
+@media(max-width:820px){.stage{grid-template-columns:1fr}.stage figure.src{width:62%;margin:0 0 -26px}#cam{left:auto;right:14px}.two{grid-template-columns:1fr;gap:28px}section{margin-top:88px}.track button{padding:0 6px;font-size:12px}td:first-child{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><span>onecam-multicam</span><a href="https://github.com/vanthienha199/onecam-multicam">Code on GitHub</a></header>
+<main>
+<h1>One camera in,<br><span>a whole crew</span> out.</h1>
+<p class="lead">Film once with your phone on a tripod. An AI video model redraws the take from other places in the room. onecam-multicam then checks every new shot against your real footage, throws out the ones that fail, and cuts the rest together.</p>
+<div class="stage">
+<figure class="src"><video id="a" muted playsinline loop preload="auto" src="media/source.mp4"></video><figcaption><i></i>your camera</figcaption></figure>
+<figure><video id="b" muted playsinline loop preload="auto" src="media/multicam.mp4" poster="media/poster.jpg"></video><figcaption id="cam">the edit</figcaption></figure>
+</div>
+<div class="board" aria-label="Shots in the edit">
+<div class="track" id="track"><div class="head" id="head"></div></div>
+<p class="read" id="read" aria-live="polite"></p>
+<button class="ctl" id="play" type="button">Pause</button>
+</div>
+<section class="two"><div><h2>Some models say yes and change nothing.</h2><p>We asked two video editing models for a front view. Both sent back a clean, sharp video of the same angle. The face matched and the timing matched, so it looked like a success.</p><p>onecam-multicam lined the background up with the source, found that the camera had not moved, and threw both out.</p></div>
+<pre><span class="s">$ onecam score source.mp4 take.mp4</span>
+take   face 0.94
+       sync 0.94 at +0.00s
+       angle 0.00   jump 1.7x   <span class="b">REJECT</span>
+  - camera barely moved (0.00, needs 0.60)</pre></section>
+<section><h2>Four questions for every shot</h2><table><tr><th>Question</th><th>How it is measured</th><th>When it fails</th></tr>
+<tr><td>Same person?</td><td>Every face in the shot is compared with the faces in your footage. The worst match counts.</td><td>Below 0.363, the same-person limit published with the SFace model.</td></tr>
+<tr><td>Same moment?</td><td>Two movement curves are lined up, after the camera's own motion is removed.</td><td>More than 0.2 seconds off. If chance could explain the match, it is marked CHECK.</td></tr>
+<tr><td>New angle?</td><td>The background is matched to your footage on a flat warp. A crop or zoom fits perfectly.</td><td>Below 0.60, where 0 is the same view.</td></tr>
+<tr><td>One clean shot?</td><td>The largest change between two frames is compared with the usual one.</td><td>More than 9 times the usual change.</td></tr></table></section>
+<section class="two"><div><h2>Bring your own model, or your own takes</h2><p>It can ask Seedance 2.5 through the Higgsfield command line, or open LTX-2.3 weights on fal.ai. You can also point it at a folder of takes from any other tool, and it will check and cut them for free.</p><p>You see the price before anything starts, and it stops at the budget you set.</p></div>
+<pre><span class="s"># check one take from any tool</span>
+onecam score source.mp4 take.mp4
+
+<span class="s"># plan, generate, check and cut</span>
+onecam make source.mp4 --per-slice 2 \
+  --angles overhead high low close \
+  --backend higgsfield --budget 40</pre></section>
+</main>
+<footer><p>The saxophone clip is by a Pexels contributor and is used under the <a href="https://www.pexels.com/license/">Pexels license</a>. The new angles are AI drawings of a room and a person, not real footage. Ask the people you film before you publish shots like these.</p><p>Made by Ha Le. The code is MIT licensed.</p></footer>
+</div>
+<script>
+const SHOTS=[{"start": 0.0, "length": 1.042, "name": "Your camera", "ai": 0, "text": "The real take, no AI. Each slice opens on it, because the model holds on to the first view it sees."}, {"start": 1.042, "length": 1.678, "name": "Overhead", "ai": 1, "text": "The movement follows the real take (0.91, chance reaches 0.72). His face is out of view, so the tool marks the shot CHECK."}, {"start": 2.72, "length": 1.697, "name": "High corner", "ai": 1, "text": "The face matches (0.60, the limit is 0.36). He moves too evenly here for the timing to be confirmed, so the shot is marked CHECK."}, {"start": 4.417, "length": 0.958, "name": "Your camera", "ai": 0, "text": "The real take, no AI. Each slice opens on it, because the model holds on to the first view it sees."}, {"start": 5.375, "length": 1.917, "name": "From the floor", "ai": 1, "text": "The face matches (0.56). The timing is unclear in a shot this short, so it is marked CHECK. Look at the saxophone keys, the model invented some."}, {"start": 7.292, "length": 2.548, "name": "Close-up", "ai": 1, "text": "The face matches (0.63). The timing is unclear, so it is marked CHECK. The gold ring on the mouthpiece is not in the real footage."}];
+const a=document.getElementById('a'),b=document.getElementById('b'),track=document.getElementById('track'),head=document.getElementById('head'),read=document.getElementById('read'),cam=document.getElementById('cam'),play=document.getElementById('play');
+const end=SHOTS.length?SHOTS.at(-1).start+SHOTS.at(-1).length:1;let now=-1;
+SHOTS.forEach((s,i)=>{const e=document.createElement('button');e.type='button';e.style.flex=s.length+' 1 0';e.className=s.ai?'ai':'';e.textContent=s.name;e.title=s.name;e.onclick=()=>{b.currentTime=a.currentTime=s.start+.05;show(i)};track.insertBefore(e,head)});
+function show(i){if(i===now)return;now=i;[...track.querySelectorAll('button')].forEach((e,k)=>e.setAttribute('aria-current',k===i));const s=SHOTS[i];cam.textContent=s.name;read.innerHTML='<b>'+s.name+'.</b> '+s.text}
+function tick(){const t=b.currentTime;if(!b.seeking&&Math.abs(a.currentTime-t)>.12)a.currentTime=t;const i=SHOTS.findIndex(s=>t<s.start+s.length);show(i<0?SHOTS.length-1:i);head.style.left=Math.min(100,t/end*100)+'%';requestAnimationFrame(tick)}
+play.onclick=()=>{b.paused?go():(a.pause(),b.pause(),play.textContent='Play')};
+function go(){play.textContent='Pause';return Promise.all([a.play(),b.play()]).catch(()=>{play.textContent='Play'})}
+if(SHOTS.length)tick();
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)play.textContent='Play';else go();
+</script>
+</body>
+</html>
