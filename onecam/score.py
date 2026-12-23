@@ -246,7 +246,8 @@ def score(
     s.identity = None if ident is None else round(ident, 3)
 
     s.sync, s.lag, s.chance = (round(x, 3) for x in sync(motion_energy(a), motion_energy(b), fps))
-    s.angle = round(angle_change(a, b), 3)
+    # A mirrored copy is not a new camera either.
+    s.angle = round(min(angle_change(a, b), angle_change(a, b[:, :, ::-1].copy())), 3)
     s.jump = round(biggest_jump(b), 2)
 
     if s.identity is None:

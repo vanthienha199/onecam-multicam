@@ -68,6 +68,12 @@ def test_a_zoom_is_not_a_new_angle(src, tmp_path):
     assert any("barely moved" in p for p in r.problems)
 
 
+def test_a_mirrored_copy_is_not_a_new_angle(src, tmp_path):
+    out = tmp_path / "m.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "hflip", str(out)], check=True)
+    assert any("barely moved" in p for p in sc.score(src, out).problems)
+
+
 def test_hidden_cut_is_rejected(src, tmp_path):
     r = sc.score(src, scene(tmp_path / "t.mp4", view=1, cut_at=2.5))
     assert any("jump" in p for p in r.problems)
@@ -262,3 +268,46 @@ def test_a_playlist_cannot_reach_the_web(tmp_path):
     p.write_text("#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\nhttp://127.0.0.1:9/x.ts\n#EXT-X-ENDLIST\n")
     with pytest.raises(RuntimeError):
         probe(p)
+
+
+def fake_space(monkeypatch, answers):
+    """Stands in for the gradio client. Each answer is a video to return or an error to raise."""
+    import sys
+    import types
+
+    asked = []
+
+    class Client:
+        def __init__(self, space, token=None, verbose=True):
+            self.space = space
+
+        def predict(self, *a, api_name):
+            asked.append((api_name, *a[1:]))
+            x = answers.pop(0)
+            if isinstance(x, Exception):
+                raise x
+            return {"video": str(x)}
+
+    monkeypatch.setitem(sys.modules, "gradio_client", types.SimpleNamespace(Client=Client, handle_file=lambda p: p))
+    return asked
+
+
+def test_free_backend_asks_for_the_right_camera(src, tmp_path, monkeypatch):
+    asked = fake_space(monkeypatch, [scene(tmp_path / "made.mp4", view=1)])
+    out = tmp_path / "o.mp4"
+    assert main(["make", str(src), "--angles", "high", "--work", str(tmp_path / "w"), "--out", str(out)]) == 0
+    assert asked == [("/new_angle", "slightly to the right", "higher", "further", 5.0, 1)]
+    rep = json.loads((tmp_path / "w" / "report.json").read_text())
+    assert rep["spent"] == 0 and {x["camera"] for x in rep["edit"]} == {"source", "high"}
+
+
+def test_a_used_up_day_still_gives_a_video_and_goes_on_later(src, tmp_path, monkeypatch, capsys):
+    made = scene(tmp_path / "made.mp4", view=1)
+    asked = fake_space(monkeypatch, [made, RuntimeError("You have exceeded your free GPU quota")])
+    cmd = ["make", str(src), "--angles", "high", "left", "low", "--per-slice", "3", "--work", str(tmp_path / "w")]
+    assert main(cmd) == 0
+    text = capsys.readouterr().out
+    assert len(asked) == 2 and "tomorrow" in text and "1 of 3 shots" in text
+    fake_space(monkeypatch, [made, made])
+    assert main(cmd) == 0
+    assert "3 of 3 shots" in capsys.readouterr().out

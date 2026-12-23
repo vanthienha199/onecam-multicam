@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import __version__
 from .assemble import Good, edit_list, render
-from .backends import Fal, Folder, Higgsfield
+from .backends import Fal, Folder, Free, Higgsfield, LimitReached
 from .media import cut
 from .plan import ANGLES, DEFAULT_ANGLES, make_plan, windows
 from .score import Limits, find_cuts, score
@@ -26,6 +26,8 @@ def show(name, s) -> None:
 def pick_backend(a):
     if a.takes:
         return Folder(a.takes)
+    if a.backend == "free":
+        return Free(a.space)
     if a.backend == "higgsfield":
         return Higgsfield(a.model or "seedance_2_5", a.option)
     return Fal()
@@ -43,7 +45,8 @@ def cmd_make(a) -> int:
     total = sum(len(g) for _, g in jobs)
     print(f"{len(slices)} slices, {total} shots, {sum(prices):.2f} {back.unit} if every shot passes the first time.")
     if not a.takes:
-        print(f"Your clips will be uploaded to {back.host}.")
+        local = back.host == "your own computer"
+        print("Your clips stay on your computer." if local else f"Your clips will be uploaded to {back.host}.")
     if a.budget is not None:
         print(f"Budget {a.budget:.2f} {back.unit}. Nothing starts that would go over it.")
     if sum(prices) and not a.yes and input("Start? [y/N] ").strip().lower() != "y":
@@ -51,6 +54,7 @@ def cmd_make(a) -> int:
 
     spent, report = 0.0, []
     good: dict[int, list[Good]] = {}
+    closed = False
     for (s, group), price in zip(jobs, prices):
         clip, missing = clips[s["index"]], set(group)
         for attempt in range(a.retries + 1):
@@ -61,8 +65,15 @@ def cmd_make(a) -> int:
                 break
             print(f"  {clip.stem} {' + '.join(group)}, try {attempt + 1}{', already made, not paid again' if done else ''}")
             if not done:
+                if closed:
+                    print("    skipped, no free time left today")
+                    break
                 try:
                     back.generate(clip, group, out, a.subject, attempt)
+                except LimitReached as e:
+                    print(f"    stopped, {e}.")
+                    closed = True
+                    break
                 except FileNotFoundError as e:
                     print(f"    {e}")
                     break
@@ -134,7 +145,8 @@ def main(argv: list[str] | None = None) -> int:
 
     m = sub.add_parser("make", help="plan, generate, check and cut the whole video")
     planning(m)
-    m.add_argument("--backend", choices=["fal", "higgsfield"], default="fal")
+    m.add_argument("--backend", choices=["free", "fal", "higgsfield"], default="free")
+    m.add_argument("--space", help="another Space, or http://127.0.0.1:7860 for your own computer")
     m.add_argument("--model", help="higgsfield model, default seedance_2_5")
     m.add_argument(
         "--option",

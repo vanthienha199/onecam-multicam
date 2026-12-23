@@ -4,18 +4,23 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
 from .media import fetch, probe
-from .plan import crossview_prompt, prompt
+from .plan import ANGLES, crossview_prompt, prompt
 
 
 def _download(url: str, out: Path) -> Path:
     out.write_bytes(fetch(url))
     return out
+
+
+class LimitReached(RuntimeError):
+    """No more generation is possible today. What is finished can still be cut."""
 
 
 class Higgsfield:
@@ -117,6 +122,50 @@ class Fal:
             },
         )
         return _download(res["video"]["url"], out)
+
+
+class Free:
+    """A free Hugging Face GPU, or the same app on a large GPU of your own. LTX-2.3 with the CrossView IC-LoRA."""
+
+    unit = "USD"
+    multi_shot = False
+    anchor = 0.0
+    default = "vanthienha199/onecam-multicam"
+
+    def __init__(self, space: str | None = None):
+        try:
+            import gradio_client
+        except ImportError as e:
+            raise RuntimeError("run: pip install -e '.[free]'") from e
+        self.space = space or os.environ.get("ONECAM_SPACE") or self.default
+        local = self.space.startswith(("http://127.0.0.1", "http://localhost"))
+        self.host = "your own computer" if local else f"the Hugging Face Space {self.space}"
+        self._handle = gradio_client.handle_file
+        token = None if local else os.environ.get("HF_TOKEN")
+        try:
+            self._client = gradio_client.Client(self.space, token=token, verbose=False)
+        except Exception as e:
+            raise RuntimeError(f"cannot reach {self.host}: {e}") from e
+
+    def cost(self, clip: Path, angles: list[str], subject: str = "") -> float:
+        return 0.0
+
+    def generate(self, clip: Path, angles: list[str], out: Path, subject: str = "", attempt: int = 0) -> Path:
+        side, height, distance = ANGLES[angles[0]][1].split(", ")
+        seconds = min(6.0, probe(clip)["duration"])
+        try:
+            made = self._client.predict(
+                self._handle(str(clip)), side, height, distance, seconds, attempt + 1, api_name="/new_angle"
+            )
+        except Exception as e:
+            if re.search(r"quota|GPU duration|exceeded", str(e), re.I):
+                raise LimitReached(
+                    "the free GPU time for today is used up. Run the same command tomorrow and it goes on from here. "
+                    "With a free Hugging Face account and HF_TOKEN set you get more time each day"
+                ) from e
+            raise RuntimeError(f"{self.host} failed: {str(e)[:300]}") from e
+        shutil.copy(made["video"] if isinstance(made, dict) else made, out)
+        return out
 
 
 class Folder:

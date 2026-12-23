@@ -1,0 +1,10 @@
+git+https://github.com/huggingface/diffusers
+transformers
+accelerate
+peft
+safetensors
+sentencepiece
+torchvision
+imageio
+imageio-ffmpeg
+av

@@ -13,6 +13,7 @@ authors = [{ name = "Ha Le" }]
 dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8,<6"]
 
 [project.optional-dependencies]
+free = ["gradio-client>=2.0"]
 fal = ["fal-client>=0.5"]
 dev = ["pytest>=8"]
 

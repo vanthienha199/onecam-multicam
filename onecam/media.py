@@ -10,7 +10,6 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-
 # Local files only, so a crafted playlist cannot make ffmpeg open a web address.
 LOCAL = ["-protocol_whitelist", "file"]
 
