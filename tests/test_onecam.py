@@ -296,7 +296,7 @@ def test_free_backend_asks_for_the_right_camera(src, tmp_path, monkeypatch):
     asked = fake_space(monkeypatch, [scene(tmp_path / "made.mp4", view=1)])
     out = tmp_path / "o.mp4"
     assert main(["make", str(src), "--angles", "high", "--work", str(tmp_path / "w"), "--out", str(out)]) == 0
-    assert asked == [("/new_angle", "slightly to the right", "higher", "further", 5.0, 1)]
+    assert asked == [("/new_angle", "high", 5.0, 1)]
     rep = json.loads((tmp_path / "w" / "report.json").read_text())
     assert rep["spent"] == 0 and {x["camera"] for x in rep["edit"]} == {"source", "high"}
 
@@ -311,3 +311,12 @@ def test_a_used_up_day_still_gives_a_video_and_goes_on_later(src, tmp_path, monk
     fake_space(monkeypatch, [made, made])
     assert main(cmd) == 0
     assert "3 of 3 shots" in capsys.readouterr().out
+
+
+def test_the_free_app_knows_the_same_cameras():
+    import ast
+    from pathlib import Path
+
+    tree = ast.parse((Path(__file__).parent.parent / "space" / "app.py").read_text())
+    cams = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == "CAMERAS")
+    assert cams == {k: v[1] for k, v in ANGLES.items()}

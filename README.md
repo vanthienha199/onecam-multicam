@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://vanthienha199.github.io/onecam-multicam/"><b>See it play</b></a> ·
+  <a href="https://huggingface.co/spaces/vanthienha199/onecam-multicam"><b>Try it free in your browser</b></a> ·
   <a href="#start">Start</a> ·
   <a href="#how-a-shot-is-checked">How a shot is checked</a> ·
   <a href="#what-went-wrong-in-the-demo">What went wrong</a>
@@ -33,37 +34,64 @@ $ onecam score source.mp4 take.mp4
 
 ## Start
 
+### Free, in your browser
+
+1. Open **[the free page](https://huggingface.co/spaces/vanthienha199/onecam-multicam)** and sign in to Hugging Face. An account is free.
+2. Drop in a video of 2 to 20 seconds from a camera that stands still.
+3. Pick your cameras and press the button. Each new shot takes about a minute.
+
+You get the finished multicam video with your own sound, and the check result for every shot. Nothing to install.
+
+Hugging Face gives a free account a few minutes of GPU time each day, which is about four new shots. When it runs out, the rest of your video stays on your own camera.
+
+**Want your own copy?** On that page, open the menu with three dots and choose **Duplicate this Space**. It runs under your account with nothing to set up, if your account is older than 30 days and your email is confirmed.
+
+### Free or paid
+
+![The real camera, a free angle, and a paid angle of the same man](docs/media/free_vs_paid.jpg)
+
+*Left to right: the real camera, a free angle from LTX-2.3, a paid angle from Seedance 2.5.*
+
+| | Free | Paid |
+|---|---|---|
+| Drawn by | LTX-2.3, open weights, on a Hugging Face GPU | Seedance 2.5 through Higgsfield |
+| Price | $0, with a daily limit | 15 credits for 5 seconds with 2 new angles |
+| Picture | Softer. In one test it drew a pink ghost next to the man | Sharper, and it can go right overhead or down to the floor |
+| Good for | Trying ideas, short clips | Videos you want to publish |
+| Checking and cutting | the same | the same |
+
+### On your computer
+
 You need Python 3.10 or newer and `ffmpeg`.
 
 ```bash
 git clone https://github.com/vanthienha199/onecam-multicam
 cd onecam-multicam
-pip install -e .
+pip install -e '.[free]'
 ```
 
-**Free, no account.** See where your video would be cut, or check a take you made with any tool.
-
 ```bash
+# free, draws on the page above. Set HF_TOKEN to a read token of your account for more time each day
+onecam make myvideo.mp4
+
+# paid, shows the price and asks before it starts
+onecam make myvideo.mp4 --backend higgsfield --per-slice 2 \
+  --angles overhead high low close --budget 40 \
+  --subject "the man: bald head, black glasses, pink hoodie, gold saxophone"
+
+# no AI at all. See where your video would be cut, or check a take from any tool
 onecam plan  myvideo.mp4
 onecam score source.mp4 take.mp4
 ```
 
-**The whole thing.** It shows the price and asks before it starts.
-
-```bash
-onecam make myvideo.mp4 --backend higgsfield --per-slice 2 \
-  --angles overhead high low close \
-  --subject "the man: bald head, black glasses, pink hoodie, gold saxophone" \
-  --budget 40
-```
-
-The result is `multicam.mp4`, plus a `report.json` with every number. Run the same command again and finished takes are reused, not paid for twice.
+The result is `multicam.mp4`, plus a `report.json` with every number. Run the same command again and finished shots are kept, so a long video can grow a little each day for free.
 
 | Where the angles come from | What you need | Status |
 |---|---|---|
-| `--backend higgsfield` | the `higgsfield` CLI and a plan. Uses Seedance 2.5 | used for the demo above |
-| `--backend fal` | `pip install -e '.[fal]'` and `FAL_KEY`. Uses open LTX-2.3 weights with the CrossView LoRA. About $0.08 for 5 seconds at list price | written from the fal docs, **not run yet** |
-| `--takes folder/` | clips from any tool, named `s00_high.mp4`, `s01_low.mp4` | free, covered by the tests |
+| `--backend free` (default) | `pip install -e '.[free]'` | the page is tested. The command was tested up to the daily limit of a guest, not yet with a token |
+| `--backend higgsfield` | the `higgsfield` CLI and a plan | used for the demo above |
+| `--backend fal` | `pip install -e '.[fal]'` and `FAL_KEY` | written from the fal docs, **not run yet** |
+| `--takes folder/` | clips from any tool, named `s00_high.mp4`, `s01_low.mp4` | covered by the tests |
 
 Cameras you can ask for are `front`, `left`, `right`, `high`, `overhead`, `low`, `close` and `wide`.
 
@@ -107,12 +135,13 @@ Things to know before you trust it:
 - **Calm scenes are hard to time.** He sways slowly, so three of the four used shots could not be confirmed.
 - **The demo does not prove sound sync.** Its music was added to a silent clip. Your own sound is copied without re-encoding, and a test checks that. Lip sync is not checked at all.
 - The Seedance shots are 480p, scaled up.
+- **The checks missed the pink ghost** in one free shot, for the same reason. It was marked CHECK only because no face was in view.
 
 ## Where your video goes
 
-`plan`, `score` and `--takes` run on your computer and upload nothing. The first `score` downloads two face models and checks their fingerprints.
+`plan`, `score` and `make --takes` run on your computer and upload nothing. The first `score` downloads two face models and checks their fingerprints.
 
-`make` with `--backend higgsfield` or `--backend fal` **uploads your clips to that company**, and the link to an uploaded clip may open without a login. Read their terms first, and do not use it for private footage.
+`make` **uploads your clips** to Hugging Face, Higgsfield or fal.ai, depending on the backend. The free page does the same. The link to an uploaded clip may open without a login. Read their terms first, and do not use it for private footage.
 
 Face numbers are used while the check runs and are not saved. Your key stays in your own environment and is never written to `report.json`.
 
@@ -126,7 +155,7 @@ These tools draw a real person from places no camera stood. Get a clear yes from
 pip install -e '.[dev]' && pytest
 ```
 
-24 tests draw small scenes with a known answer, such as a take that is half a second late, a zoom that pretends to be a new angle, or a hidden cut, and check that the tool finds it. They need no account and no model download.
+28 tests draw small scenes with a known answer, such as a take that is half a second late, a zoom that pretends to be a new angle, or a hidden cut, and check that the tool finds it. They need no account and no model download.
 
 ## Thanks
 

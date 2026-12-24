@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from .media import fetch, probe
-from .plan import ANGLES, crossview_prompt, prompt
+from .plan import crossview_prompt, prompt
 
 
 def _download(url: str, out: Path) -> Path:
@@ -151,12 +151,9 @@ class Free:
         return 0.0
 
     def generate(self, clip: Path, angles: list[str], out: Path, subject: str = "", attempt: int = 0) -> Path:
-        side, height, distance = ANGLES[angles[0]][1].split(", ")
         seconds = min(6.0, probe(clip)["duration"])
         try:
-            made = self._client.predict(
-                self._handle(str(clip)), side, height, distance, seconds, attempt + 1, api_name="/new_angle"
-            )
+            made = self._client.predict(self._handle(str(clip)), angles[0], seconds, attempt + 1, api_name="/new_angle")
         except Exception as e:
             if re.search(r"quota|GPU duration|exceeded", str(e), re.I):
                 raise LimitReached(

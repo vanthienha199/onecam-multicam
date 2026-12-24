@@ -41,6 +41,7 @@ figcaption i{display:inline-block;width:9px;height:9px;border-radius:50%;backgro
 .head{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--brass);pointer-events:none}
 .read{min-height:3.4em;margin-top:18px;color:var(--soft)}.read b{color:var(--text)}
 .note{margin-top:14px;font-size:15px;color:oklch(.72 .02 350)}
+.cta{margin-top:30px}.cta .ctl{display:inline-block;background:var(--accent);color:oklch(.22 .04 350);border-color:var(--accent);font-size:16px;padding:14px 22px}.cta .ctl:hover{background:oklch(.86 .09 5)}
 .ctl[aria-pressed=true]{background:var(--accent);color:oklch(.22 .04 350)}
 .ctl{font:600 14px "JetBrains Mono",monospace;background:none;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:9px 16px;cursor:pointer;transition:background-color .15s,transform .15s}.ctl:hover{background:var(--raised)}.ctl:active{transform:scale(.97)}
 section{margin-top:128px}
@@ -56,10 +57,11 @@ footer{margin:128px 0 56px;padding-top:26px;border-top:1px solid var(--line);col
 </head>
 <body>
 <div class="wrap">
-<header><span>onecam-multicam</span><a href="https://github.com/vanthienha199/onecam-multicam">Code on GitHub</a></header>
+<header><span>onecam-multicam</span><nav><a href="https://huggingface.co/spaces/vanthienha199/onecam-multicam">Try it free</a> &nbsp; <a href="https://github.com/vanthienha199/onecam-multicam">Code on GitHub</a></nav></header>
 <main>
 <h1>One camera in,<br><span>a whole crew</span> out.</h1>
 <p class="lead">Film once with your phone on a tripod. An AI video model redraws the take from other places in the room. onecam-multicam then checks every new shot against your real footage, throws out the ones that fail, and cuts the rest together.</p>
+<p class="cta"><a class="ctl" href="https://huggingface.co/spaces/vanthienha199/onecam-multicam">Try it free with your own video</a></p>
 <div class="stage">
 <figure class="src"><video id="a" muted playsinline loop preload="auto" src="media/source.mp4"></video><figcaption><i></i>your camera</figcaption></figure>
 <figure><video id="b" muted playsinline loop preload="auto" src="media/multicam.mp4" poster="media/poster.jpg"></video><figcaption id="cam">the edit</figcaption></figure>
@@ -81,7 +83,7 @@ take   face 0.94
 <tr><td>Same moment?</td><td>Two movement curves are lined up, after the camera's own motion is removed.</td><td>More than 0.2 seconds off. If chance could explain the match, it is marked CHECK.</td></tr>
 <tr><td>New angle?</td><td>The background is matched to your footage on a flat warp. A crop or zoom fits perfectly.</td><td>Below 0.60, where 0 is the same view.</td></tr>
 <tr><td>One clean shot?</td><td>The largest change between two frames is compared with the usual one.</td><td>More than 9 times the usual change.</td></tr></table></section>
-<section class="two"><div><h2>Bring your own model, or your own takes</h2><p>It can ask Seedance 2.5 through the Higgsfield command line, or open LTX-2.3 weights on fal.ai. You can also point it at a folder of takes from any other tool, and it will check and cut them for free.</p><p>You see the price before anything starts, and it stops at the budget you set.</p></div>
+<section class="two"><div><h2>Bring your own model, or your own takes</h2><p>Start free with open LTX-2.3 weights on Hugging Face, or pay for sharper pictures from Seedance 2.5. You can also point it at a folder of takes from any other tool, and it will check and cut them for free.</p><p>You see the price before anything starts, and it stops at the budget you set.</p></div>
 <pre><span class="s"># check one take from any tool</span>
 onecam score source.mp4 take.mp4
 

@@ -8,3 +8,4 @@ torchvision
 imageio
 imageio-ffmpeg
 av
+opencv-python-headless
